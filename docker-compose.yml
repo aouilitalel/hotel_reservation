@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  mlflow:
+    build: .
+    command: >
+      bash -lc "mlflow server --host 0.0.0.0 --port 5000 \
+      --backend-store-uri sqlite:///mlflow.db \
+      --default-artifact-root /mlflow/artifacts"
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+
+  prefect-server:
+    image: prefecthq/prefect
+    command: prefect server start --host 0.0.0.0 --port 4200
+    ports:
+      - "4200:4200"
+    environment:
+      - PREFECT_API_URL=http://prefect-server:4200/api
+
+  prefect-worker:
+    image: prefecthq/prefect
+    command: prefect worker start -q default
+    depends_on:
+      - prefect-server
+    environment:
+      - PREFECT_API_URL=http://prefect-server:4200/api
+
+  hotel-pipeline:
+    build: .
+    depends_on:
+      - mlflow
+      - prefect-server
+    env_file:
+      - .env.example
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - PREFECT_API_URL=http://prefect-server:4200/api
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./models:/app/models
+    command: bash -lc "python -m flows.pipeline"
+
+volumes:
+  mlflow-data:

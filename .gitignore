@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv_*/
+.env
+.env.*
+
+# MLflow
+mlruns/
+mlflow.db
+
+# Data artifacts
+/data/processed/
+/data/reference/
+/data/inference/
+/data/predictions/
+/reports/
+/models/
+
+# OS
+.DS_Store
+Thumbs.db
